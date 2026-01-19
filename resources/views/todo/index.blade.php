@@ -2,14 +2,46 @@
     <div class="flex h-full w-full flex-1 flex-col gap-4 rounded-xl">
         <div class="flex items-center justify-between">
             <h1 class="text-2xl font-semibold text-gray-900 dark:text-white">{{ __('Todos') }}</h1>
-            <a href="{{ route('todo.create') }}"
-                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6">
-                    </path>
-                </svg>
-                Todo Toevoegen
-            </a>
+            <div class="flex gap-2">
+                <a href="{{ route('todo.trash') }}"
+                    class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 dark:bg-zinc-800 dark:text-gray-300 dark:border-zinc-700">
+                    <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                        </path>
+                    </svg>
+                    Prullenbak
+                </a>
+                <a href="{{ route('todo.create') }}"
+                    class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6">
+                        </path>
+                    </svg>
+                    Todo Toevoegen
+                </a>
+            </div>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="flex gap-2 items-center">
+            <span class="text-sm text-gray-600 dark:text-gray-400">Filter op categorie:</span>
+            <form method="GET" action="{{ route('todo.index') }}" class="flex gap-2">
+                <select name="category" onchange="this.form.submit()"
+                    class="rounded-md border-gray-300 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white text-sm">
+                    <option value="">Alle categorieën</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" {{ $selectedCategory == $category->id ? 'selected' : '' }}>
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+                @if($selectedCategory)
+                    <a href="{{ route('todo.index') }}"
+                        class="px-3 py-1 text-sm bg-gray-200 dark:bg-zinc-700 rounded-md hover:bg-gray-300">
+                        Reset
+                    </a>
+                @endif
+            </form>
         </div>
 
         @if (session('success'))
@@ -33,6 +65,10 @@
                         </th>
                         <th scope="col"
                             class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                            Categorie
+                        </th>
+                        <th scope="col"
+                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                             Status
                         </th>
                         <th scope="col"
@@ -48,14 +84,25 @@
                     @forelse($todo as $item)
                         <tr class="hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900 dark:text-white">
+                                <a href="{{ route('todo.show', $item) }}" class="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline">
                                     {{ $item->title }}
-                                </div>
+                                </a>
                             </td>
                             <td class="px-6 py-4">
                                 <div class="text-sm text-gray-500 dark:text-gray-400 line-clamp-2">
                                     {{ $item->description ?? '-' }}
                                 </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                @if($item->category)
+                                    <span class="px-2 py-1 text-xs rounded-full inline-flex items-center gap-1"
+                                        style="background-color: {{ $item->category->color }}20; color: {{ $item->category->color }}">
+                                        <span class="w-2 h-2 rounded-full" style="background-color: {{ $item->category->color }}"></span>
+                                        {{ $item->category->name }}
+                                    </span>
+                                @else
+                                    <span class="text-sm text-gray-400">-</span>
+                                @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @php
@@ -112,7 +159,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center">
+                            <td colspan="6" class="px-6 py-12 text-center">
                                 <div class="text-gray-500 dark:text-gray-400">
                                     <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor"
                                         viewBox="0 0 24 24">

@@ -25,6 +25,30 @@
             </div>
 
             <div>
+                <label class="block text-sm font-medium">Categorie</label>
+                <select name="category_id" class="w-full rounded-md border-2 border-gray-200">
+                    <option value="">Geen categorie</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" @selected($todo->category_id === $category->id)>
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium">Categorie</label>
+                <select name="category_id" class="w-full rounded-md border-2 border-gray-200">
+                    <option value="">Geen categorie</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" @selected($todo->category_id == $category->id)>
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
                 <label class="block text-sm font-medium">Status</label>
                 <select name="status" class="w-full rounded-md border-2 border-gray-200">
                     @foreach(['Todo','In Progress','Done'] as $status)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\todo;
+use App\Models\Category;
 use Illuminate\Http\Request;
 
 class TodoController extends Controller
@@ -10,12 +11,22 @@ class TodoController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $todo = todo::all();
+        $query = todo::with('category')
+            ->where('user_id', auth()->id());
+
+        if ($request->filled('category')) {
+            $query->where('category_id', $request->category);
+        }
+
+        $todo = $query->get();
+        $categories = Category::all();
 
         return view('todo.index', [
-            'todo' => $todo
+            'todo' => $todo,
+            'categories' => $categories,
+            'selectedCategory' => $request->category
         ]);
     }
 
@@ -24,7 +35,22 @@ class TodoController extends Controller
      */
     public function create()
     {
-        return view('todo.create');
+        $categories = Category::all();
+        return view('todo.create', compact('categories'));
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(todo $todo)
+    {
+        if ($todo->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $todo->load(['category', 'subtasks']);
+
+        return view('todo.show', compact('todo'));
     }
 
     /**
@@ -35,10 +61,11 @@ class TodoController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
+            'category_id' => 'nullable|exists:categories,id',
             'status' => 'required|in:Todo,In Progress,Done',
         ]);
 
-        todo::create($validated);
+        auth()->user()->todos()->create($validated);
 
         return redirect()
             ->route('todo.index')
@@ -47,14 +74,24 @@ class TodoController extends Controller
 
     public function edit(todo $todo)
     {
-        return view('todo.edit', compact('todo'));
+        if ($todo->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $categories = Category::all();
+        return view('todo.edit', compact('todo', 'categories'));
     }
 
     public function update(Request $request, todo $todo)
     {
+        if ($todo->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
+            'category_id' => 'nullable|exists:categories,id',
             'status' => 'required|in:Todo,In Progress,Done',
         ]);
 
@@ -67,6 +104,10 @@ class TodoController extends Controller
 
     public function destroy(todo $todo)
     {
+        if ($todo->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         $todo->delete();
 
         return redirect()
@@ -77,6 +118,10 @@ class TodoController extends Controller
     // snelle status switch
     public function updateStatus(todo $todo)
     {
+        if ($todo->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         $nextStatus = match ($todo->status) {
             'Todo' => 'In Progress',
             'In Progress' => 'Done',
@@ -86,6 +131,46 @@ class TodoController extends Controller
         $todo->update(['status' => $nextStatus]);
 
         return back();
+    }
+
+    public function trash()
+    {
+        $todo = todo::with('category')
+            ->onlyTrashed()
+            ->where('user_id', auth()->id())
+            ->get();
+
+        return view('todo.trash', compact('todo'));
+    }
+
+    public function restore($id)
+    {
+        $todo = todo::onlyTrashed()->findOrFail($id);
+
+        if ($todo->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $todo->restore();
+
+        return redirect()
+            ->route('todo.trash')
+            ->with('success', 'Todo hersteld!');
+    }
+
+    public function forceDelete($id)
+    {
+        $todo = todo::onlyTrashed()->findOrFail($id);
+
+        if ($todo->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $todo->forceDelete();
+
+        return redirect()
+            ->route('todo.trash')
+            ->with('success', 'Todo permanent verwijderd!');
     }
 
 }

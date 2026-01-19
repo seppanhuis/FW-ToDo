@@ -36,6 +36,24 @@
                 >{{ old('description') }}</textarea>
             </div>
 
+            <!-- Categorie -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Categorie
+                </label>
+                <select
+                    name="category_id"
+                    class="mt-1 block w-full rounded-md border-2 border-gray-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+                >
+                    <option value="">Geen categorie</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
             <!-- Status -->
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
